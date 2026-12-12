@@ -2,7 +2,6 @@ FROM node:24-alpine
 
 WORKDIR /app
 
-# Version injectee au build par la CI (ex: v1.0.0)
 ARG APP_VERSION=dev
 ENV APP_VERSION=$APP_VERSION \
     NODE_ENV=production \

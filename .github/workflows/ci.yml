@@ -1,0 +1,53 @@
+name: CI
+
+# Se lance a chaque push sur n'importe quelle branche
+# et a chaque pull request
+on:
+  push:
+    branches: ['**']
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      # Recupere le code dans le runner
+      - uses: actions/checkout@v7
+
+      # Installe Node.js
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24.18.0
+
+      # Lance les tests : si un test echoue, le job echoue
+      - name: Lancer les tests
+        run: npm test
+
+      # Resume visible dans l'onglet Actions, meme en cas d'echec
+      - name: Resume
+        if: always()
+        run: |
+          echo "## Tests" >> $GITHUB_STEP_SUMMARY
+          echo "- Statut : ${{ job.status }}" >> $GITHUB_STEP_SUMMARY
+          echo "- Branche : ${{ github.ref_name }}" >> $GITHUB_STEP_SUMMARY
+          echo "- Commit : ${{ github.sha }}" >> $GITHUB_STEP_SUMMARY
+
+  image:
+    # Ne demarre que si le job test a reussi
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      # Construit l'image Docker sans la publier
+      - name: Build de l'image Docker
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          push: false
+          build-args: |
+            APP_VERSION=${{ github.sha }}
+          tags: projet-cicd:${{ github.sha }}
