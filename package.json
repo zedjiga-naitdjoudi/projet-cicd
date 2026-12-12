@@ -1,0 +1,14 @@
+{
+  "name": "projet-cicd",
+  "version": "1.0.0",
+  "description": "Projet final CI/CD - application Node.js conteneurisee",
+  "type": "module",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}
