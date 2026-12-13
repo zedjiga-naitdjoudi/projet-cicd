@@ -56,3 +56,51 @@ jobs:
           echo "- Version : ${{ github.ref_name }}" >> $GITHUB_STEP_SUMMARY
           echo "- Image : ghcr.io/${{ github.repository }}:${{ github.ref_name }}" >> $GITHUB_STEP_SUMMARY
           echo "- Commit : ${{ github.sha }}" >> $GITHUB_STEP_SUMMARY
+
+  deploy:
+    # On ne deploie que si l'image a ete publiee
+    needs: publish
+    runs-on: ubuntu-latest
+    # Utilise les secrets/variables de l'Environment production
+    environment: production
+    env:
+      SSH_TARGET: ${{ vars.SSH_USER }}@${{ vars.SSH_HOST }}
+      VERSION: ${{ github.ref_name }}
+    steps:
+      # Pour recuperer docker-stack.yml
+      - uses: actions/checkout@v7
+
+      # Installe la cle SSH et l'empreinte du VPS dans le runner
+      - name: Configurer SSH
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: |
+          mkdir -p ~/.ssh
+          echo "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          echo "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      # Envoie le fichier de stack sur le VPS
+      - name: Copier docker-stack.yml
+        run: scp docker-stack.yml "$SSH_TARGET":~/docker-stack.yml
+
+      # Deploie la version sur le Swarm
+      - name: Deployer
+        run: |
+          ssh "$SSH_TARGET" "APP_VERSION=$VERSION docker stack deploy --detach=false -c docker-stack.yml projet-cicd"
+
+      # Verifie que l'app repond avec la bonne version
+      - name: Verifier le deploiement
+        run: |
+          curl -fsS --retry 10 --retry-delay 5 --retry-all-errors \
+            "http://${{ vars.SSH_HOST }}:8080/" | grep "$VERSION"
+
+      - name: Resume
+        if: always()
+        run: |
+          echo "## Deploiement" >> $GITHUB_STEP_SUMMARY
+          echo "- Statut : ${{ job.status }}" >> $GITHUB_STEP_SUMMARY
+          echo "- Version : $VERSION" >> $GITHUB_STEP_SUMMARY
+          echo "- URL : http://${{ vars.SSH_HOST }}:8080" >> $GITHUB_STEP_SUMMARY
+          echo "- Commit : ${{ github.sha }}" >> $GITHUB_STEP_SUMMARY

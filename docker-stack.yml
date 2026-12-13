@@ -1,0 +1,20 @@
+services:
+  app:
+    image: ghcr.io/zedjiga-naitdjoudi/projet-cicd:${APP_VERSION}
+    ports:
+      # port 8080 du VPS -> port 3000 du conteneur
+      - "8080:3000"
+    deploy:
+      replicas: 2
+      update_config:
+        # on met a jour un conteneur a la fois
+        parallelism: 1
+        # le nouveau demarre avant que l'ancien sarrete 
+        order: start-first
+        # healthcheck du Dockerfile
+        monitor: 20s
+        # si la nouvelle version est KO : retour automatique a la precedente
+        failure_action: rollback
+      rollback_config:
+        parallelism: 1
+        order: start-first
