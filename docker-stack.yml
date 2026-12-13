@@ -12,7 +12,7 @@ services:
         # le nouveau demarre avant que l'ancien sarrete 
         order: start-first
         # healthcheck du Dockerfile
-        monitor: 20s
+        monitor: 60s
         # si la nouvelle version est KO : retour automatique a la precedente
         failure_action: rollback
       rollback_config:
