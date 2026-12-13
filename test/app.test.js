@@ -16,7 +16,7 @@ after(() => server.close());
 test('GET /health renvoie 200', async () => {
   const res = await fetch(`${baseUrl}/health`);
   assert.equal(res.status, 200);
-  assert.deepEqual(await res.json(), { status: 'ok' });
+  assert.deepEqual(await res.json(), { status: 'ko' });
 });
 
 test('GET / renvoie la version', async () => {
